@@ -67,8 +67,12 @@ packages here.
   `atuin`, `watchexec` or 1Password's `op`, so they are left out. The shared configuration works
   without them.
 - Packages come before the base system on `PATH`, so tmux is the newer one from pkgsrc.
-- pkgsrc names Python and Ruby after their version (`python3.13`), so the installer links the
-  plain names in `~/.local/bin`.
+- pkgsrc names many commands after a version (`python3.13`, `uv-3.13`, `go127`, `lua5.4`), so
+  the installer links the plain names in `~/.local/bin`. If one stops working after an upgrade
+  to a new version, run `./bootstrap.sh --links-only`.
+- NetBSD's Neovim comes without the syntax parsers other systems ship with it. They are built
+  the first time you start it, which takes a few minutes. A Markdown or Lua file opened before
+  that is done shows an error about a missing parser.
 - Languages come from pkgsrc, not `mise`, and so do Neovim's language servers where it has them.
   `clangd` is large, so it is listed but switched off in `install/packages.txt`.
 

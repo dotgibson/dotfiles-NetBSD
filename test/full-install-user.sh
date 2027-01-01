@@ -29,7 +29,7 @@ export PATH="$HOME/.local/bin:$PATH"
 section "every tool is on PATH"
 for t in zsh tmux eza bat fd rg zoxide fzf delta btop tldr dust sd gron glow xh yq jnv \
   jj difft ast-grep lnav gping hyperfine shellcheck shfmt starship yazi lazygit gh sesh uv nvim \
-  tree-sitter gmake node npm python3 pip ruby gem go cargo lua54 stylua gopls golangci-lint buf ruff \
+  tree-sitter gmake node npm python3 pip ruby gem go cargo lua stylua gopls golangci-lint buf ruff \
   curl wget jq w3m direnv gawk; do
   command -v "$t" >/dev/null || bad "missing: $t"
 done
@@ -84,7 +84,7 @@ ulimit -a
 
 section "Neovim"
 timeout 600 nvim --headless '+Lazy! restore' +qa >/tmp/nvim.log 2>&1 || bad "plugin install: $(tail -n 20 /tmp/nvim.log)"
-timeout 120 nvim --headless README.md +qa 2>&1 | tee /tmp/nvim2.log
+timeout 120 nvim --headless +qa 2>&1 | tee /tmp/nvim2.log
 if grep -qE 'E[0-9]+:|Error' /tmp/nvim2.log; then bad "Neovim starts with errors"; else ok "Neovim starts"; fi
 
 section "daily job"
@@ -94,11 +94,16 @@ timeout --foreground 1200 bash core/maint/dotfiles-maint.sh >/tmp/maint.log 2>&1
 tail -n 80 /tmp/maint.log
 if grep '✗' /tmp/maint.log; then
   bad "the daily job reported a failure"
+  # Each step's own output goes to the log file, not to the screen.
+  tail -n 200 "${XDG_STATE_HOME:-$HOME/.local/state}"/*/maint.log
 elif grep -q '✓' /tmp/maint.log; then
   ok "daily job"
 else
   bad "the daily job did nothing"
 fi
 ls "$HOME/.local/share/nvim/mason/bin" 2>/dev/null
+# After the job, because that is what waits for the parsers to be built.
+timeout 120 nvim --headless README.md +qa 2>&1 | tee /tmp/nvim3.log
+if grep -qE 'E[0-9]+:|Error' /tmp/nvim3.log; then bad "a Markdown file opens with errors"; else ok "a Markdown file opens"; fi
 
 exit "$rc"

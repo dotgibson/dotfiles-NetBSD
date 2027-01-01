@@ -134,15 +134,18 @@ bootstrap_wire_post_loader() {
   _netbsd_plain_names
 }
 
-# _netbsd_plain_names — pkgsrc names an interpreter after its version (ruby40, python3.13).
+# _netbsd_plain_names — pkgsrc names many commands after a version: ruby40, python3.13,
+# uv-3.13, go127, lua5.4.
 # So the newest of each gets its plain name in ~/.local/bin, unless the system has one.
 # shellcheck disable=SC2329
 _netbsd_plain_names() {
   local name f newest
-  for name in ruby gem irb bundle python3; do
+  for name in ruby gem irb bundle python3 pip uv uvx ruff go gofmt lua; do
     [[ -x "/usr/pkg/bin/$name" ]] && continue
     newest=""
-    for f in "/usr/pkg/bin/$name"[0-9][0-9] "/usr/pkg/bin/$name".[0-9][0-9]; do
+    for f in "/usr/pkg/bin/$name"[0-9][0-9] "/usr/pkg/bin/$name"[0-9][0-9][0-9] \
+      "/usr/pkg/bin/$name".[0-9][0-9] "/usr/pkg/bin/$name"[0-9].[0-9] \
+      "/usr/pkg/bin/$name"-[0-9].[0-9][0-9]; do
       [[ -x "$f" ]] && newest="$f"
     done
     [[ -n "$newest" ]] && blib_link "$newest" "$HOME/.local/bin/$name"
