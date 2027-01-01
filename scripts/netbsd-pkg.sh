@@ -17,7 +17,7 @@ REPO_CONF=/usr/pkg/etc/pkgin/repositories.conf
 # Packages are matched by where they live in pkgsrc (lang/nodejs24), because several versions of
 # one name can be on offer at once. Exits non-zero only when it could not answer.
 pending() {
-  local repo dir list name base now
+  local repo dir list name base now tmp
   repo="$(sed -n '/^[[:space:]]*[a-z]*:\/\//{p;q;}' "$REPO_CONF" 2>/dev/null)"
   [[ -n "$repo" ]] || return 1
   repo="${repo//\$arch/$(uname -p)}"
@@ -28,17 +28,32 @@ pending() {
   mkdir -p "$dir" || return 1
   local -a newer=()
   [[ -s "$list" ]] && newer=(-z "$list")
-  curl -fsSL --max-time 150 -R ${newer[@]+"${newer[@]}"} -o "$list.new" "$repo/pkg_summary.bz2" || return 1
-  if [[ -s "$list.new" ]]; then mv "$list.new" "$list"; else rm -f "$list.new"; fi
+  # A name of its own: the shell's check and the daily job can ask at the same moment.
+  tmp="$(mktemp -d "$dir/new.XXXXXX")" || return 1
+  # shellcheck disable=SC2064  # $tmp as it is now
+  trap "rm -rf '$tmp'" EXIT
+  curl -fsSL --max-time 150 -R ${newer[@]+"${newer[@]}"} -o "$tmp/list.bz2" "$repo/pkg_summary.bz2" || return 1
+  # Written out first, so that a broken download or package database is an error, not "0 updates".
+  pkg_info -X -a >"$tmp/have" && [[ -s "$tmp/have" ]] || return 1
+  if [[ -s "$tmp/list.bz2" ]]; then
+    bunzip2 -c "$tmp/list.bz2" >"$tmp/offer" || return 1
+    mv "$tmp/list.bz2" "$list"
+  else
+    bunzip2 -c "$list" >"$tmp/offer" || return 1
+  fi
+  [[ -s "$tmp/offer" ]] || return 1
+  echo >>"$tmp/have"
+  echo >>"$tmp/offer"
   # "<installed> <on offer>" for each package whose version differs.
-  while read -r name now; do
-    base="${name%-*}"
-    pkg_admin pmatch "$base>${name##*-}" "$now" && echo "$base"
-  done < <(awk -F= '
+  awk -F= '
     $1 == "PKGNAME" { n = $2 }
     $1 == "PKGPATH" { p = $2 }
     $0 == ""        { if (NR == FNR) have[p] = n; else if ((p in have) && have[p] != n) print have[p], n; n = p = "" }
-    ' <(pkg_info -X -a; echo) <(bunzip2 -c "$list"; echo))
+    ' "$tmp/have" "$tmp/offer" >"$tmp/differ" || return 1
+  while read -r name now; do
+    base="${name%-*}"
+    pkg_admin pmatch "$base>${name##*-}" "$now" && echo "$base"
+  done <"$tmp/differ"
   return 0
 }
 
