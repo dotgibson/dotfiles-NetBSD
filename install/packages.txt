@@ -1,0 +1,79 @@
+# install/packages.txt — pkgsrc package names for the modern terminal stack.
+# One per line; # comments ok. Read by bootstrap.sh and test/check-packages.sh.
+
+# ── what bootstrap.sh itself needs (installed by hand first, see README.md) ───
+bash
+git
+sudo
+
+# ── shell + multiplexer ───────────────────────────────────────
+zsh
+tmux           # newer than the one in the base system
+
+# ── modern CLI core ───────────────────────────────────────────
+eza            # ls
+bat            # cat
+fd-find        # find  (binary: fd). NOT `fd`, which is an unrelated file manager.
+ripgrep        # grep
+zoxide         # cd
+fzf            # fuzzy finder
+git-delta      # git pager / diffs (binary: delta). NOT `delta`, a tool from 2006.
+btop           # top
+tealdeer       # tldr
+dust           # du
+sd             # sed alternative
+gron           # greppable JSON
+glow           # markdown in the terminal
+xh             # HTTP client
+yq             # the Go one
+jnv            # interactive jq
+jj             # jujutsu
+difftastic     # difft
+ast-grep       # structural search
+lnav           # log viewer
+gping          # ping with a graph
+hyperfine      # benchmarking
+shellcheck
+shfmt          # shell formatter
+# Not in pkgsrc: procs, duf, gum, doggo, jc, ouch, viddy, carapace, git-absorb, atuin,
+# watchexec, op. os/netbsd.capabilities marks them optional.
+
+# ── prompt / file manager / git ───────────────────────────────
+starship
+yazi
+lazygit
+gh
+sesh           # tmux session picker
+py313-uv       # uv: per-project Python
+
+# ── editor ────────────────────────────────────────────────────
+neovim
+tree-sitter-cli   # nvim-treesitter builds parsers with it and the base system's cc
+gmake             # one plugin's Makefile needs GNU make
+
+# ── languages: from pkgsrc, not mise ──────────────────────────
+nodejs         # with npm
+python313
+py313-pip
+go
+ruby
+rust
+lua54
+
+# ── language servers, linters, formatters ─────────────────────
+# Mason has no NetBSD build of these, so Neovim uses the ones on PATH.
+stylua
+gopls
+golangci-lint
+buf
+py313-ruff
+# Large, so left to you. Uncomment, or: sudo pkgin install <name>
+# clang-tools-extra   # clangd
+
+# ── misc ──────────────────────────────────────────────────────
+curl
+wget
+jq
+w3m            # terminal web browser
+direnv
+gawk
