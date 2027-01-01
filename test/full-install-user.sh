@@ -68,7 +68,9 @@ if [[ -s /tmp/pending ]]; then bad "packages are still waiting after up"; else o
 if [[ "$(uname -rv)" == "$release" ]]; then ok "up left the base system alone"; else bad "up changed the base system"; fi
 
 section "tmux"
-check "tmux starts with the configuration" tmux new-session -d -s t
+check "tmux starts" tmux new-session -d -s t
+# Set by the last line of Core's tmux.conf, so it proves the whole file was read.
+check "tmux read the configuration" tmux show-environment -g TMUX_PLUGIN_MANAGER_PATH
 tmux show-messages | tail -n 5
 check "status bar script" bash core/tmux/scripts/tmux-netinfo.sh
 bash core/tmux/scripts/tmux-netinfo.sh
