@@ -1,0 +1,38 @@
+name: netbsd
+
+# The real thing: a full bootstrap inside NetBSD virtual machines. Every other check here
+# runs on Linux, where NetBSD's own tools do not exist.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  pull_request:
+  schedule:
+    - cron: '23 9 * * 1' # Mondays: a package renamed or dropped since the last change
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: netbsd-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  install:
+    name: install (${{ matrix.release }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        release: ['11.1']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: vmactions/netbsd-vm@21339cf88be0feed8dbf0021713e38f0af80efb0 # v1.5.5
+        with:
+          release: ${{ matrix.release }}
+          run: |
+            sh test/full-install.sh

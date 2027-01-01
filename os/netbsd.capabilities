@@ -1,0 +1,41 @@
+# os/netbsd.capabilities — how NetBSD updates, read by Core's `up`, the daily job and
+# core-doctor. Linked to $ZDOTDIR/os.capabilities by bootstrap.sh. It is READ, not sourced:
+# values are plain text to the end of the line, so a comment never goes beside one.
+#
+# PACKAGES ONLY. The base system is a release you install whole. The last step of `up` says
+# which one is running.
+
+# ── package-manager verbs ─────────────────────────────────────────────────────
+PKG_REFRESH=sudo pkgin update
+PKG_UPGRADE=netbsd-pkg upgrade
+PKG_INSTALL=sudo pkgin install
+PKG_REMOVE=sudo pkgin remove
+PKG_SEARCH=pkgin search
+PKG_OWNS=pkg_info -Fe
+PKG_COUNT_PENDING=netbsd-pkg pending
+# It exits non-zero only when it could not answer.
+PKG_COUNT_EXIT_TRUSTED=1
+
+# pkgin is installed by hand before this repo; pkg_info is in the base system; netbsd-pkg is
+# this repo's script.
+PKG_UNLISTED_TOOLS=pkgin pkg_info netbsd-pkg
+
+# An ordinary system that changes in place. Said aloud because a Core that does not know pkgin
+# yet then goes by this instead of refusing.
+PROVISIONER=mutable
+
+# ── scheduler ─────────────────────────────────────────────────────────────────
+SCHEDULER=cron
+
+# ── how `up` applies ──────────────────────────────────────────────────────────
+PKG_UPGRADE_PRE=sudo pkgin update
+PKG_ASSUME_YES=-y
+PKG_CLEANUP=netbsd-pkg cleanup
+
+# MAINT_UNATTENDED_UPGRADE is left out on purpose: the daily job does not upgrade system
+# packages here until that has been tried on a real machine.
+
+# ── core-doctor ───────────────────────────────────────────────────────────────
+# What pkgsrc does not have (install/packages.txt). mise is there but not installed: the
+# languages come from pkgsrc.
+TOOLS_OPTIN=procs duf gum doggo jc ouch viddy carapace git-absorb atuin watchexec op mise ty
