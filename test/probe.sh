@@ -1,0 +1,14 @@
+echo "== base"; uname -a; id; df -h; sysctl hw.physmem hw.ncpu 2>/dev/null
+for t in bash git sudo doas timeout realpath readlink mktemp seq nproc sha256sum sha256 getent chsh usermod tput infocmp ifconfig crontab cc clang make gmake tar xz unzip curl ftp tmux lsof stat awk gawk script column base64 less zsh perl env install hostname dbus-daemon X startx xterm pkgin pkg_add; do p=$(command -v $t) && echo "have $t $p" || echo "NO $t"; done
+mktemp; mktemp -d; infocmp tmux-256color >/dev/null 2>&1 && echo "terminfo tmux-256color" || echo "NO terminfo tmux-256color"
+cat /etc/shells; date; printf x | base64; printf 'a\n' | sed -E 's/a/b/'; stat -c %a / 2>&1 | head -1; stat -f %Lp / 2>&1 | head -1; readlink -f /etc; tar --version 2>&1 | head -1
+ls -d /usr/pkgsrc /usr/pkg /usr/X11R7 2>&1; echo "PKG_PATH=$PKG_PATH"; cat /usr/pkg/etc/pkgin/repositories.conf 2>/dev/null; echo PATH=$PATH
+command -v pkgin || { export PKG_PATH="https://cdn.NetBSD.org/pub/pkgsrc/packages/NetBSD/$(uname -p)/$(uname -r | cut -d_ -f1)/All"; echo $PKG_PATH; pkg_add -v pkgin 2>&1 | tail -3; }
+cat /usr/pkg/etc/pkgin/repositories.conf; pkgin -y update 2>&1 | tail -4; pkgin avail 2>/dev/null > /tmp/avail; wc -l /tmp/avail
+echo "== names"
+for n in bash git git-base sudo doas zsh tmux eza bat fd fd-find ripgrep zoxide fzf delta git-delta btop tealdeer dust du-dust procs sd duf gron jc glow gum xh doggo yq go-yq jnv jj jujutsu difftastic ast-grep lnav gping hyperfine shellcheck shfmt starship yazi lazygit gh github-cli neovim tree-sitter-cli tree-sitter nodejs npm python313 py313-pip go ruby rust lua54 lua-language-server stylua gopls luacheck lua54-luacheck wget curl jq w3m direnv gawk mise sesh i3 xrdp xorgxrdp polybar picom rofi alacritty coreutils gmake gtar unzip mozilla-rootcerts ncurses ncursesw pynvim py313-pynvim py313-neovim ruff terraform-ls golangci-lint rust-analyzer clang-tools-extra clang luarocks uv atuin carapace watchexec buf taplo noto-emoji-ttf dejavu-ttf jetbrains-mono; do r=$(grep -E "^$n-[0-9][^ ]* " /tmp/avail | awk '{print $1}' | tr '\n' ' '); echo "$n => ${r:-NONE ($(awk '{print $1}' /tmp/avail | grep -iE "(^|-)$n-?[0-9]" | head -4 | tr '\n' ' '))}"; done
+echo "== updates"; pkgin -n upgrade 2>&1 | tail -6; echo rc $?; pkgin -n full-upgrade 2>&1 | tail -6; echo rc $?
+pkgin -y install nosuchpkg eza 2>&1 | tail -6; echo "rc missing=$?"; command -v eza || ls -l /usr/pkg/bin/eza
+pkgin -y install bash git zsh doas sudo 2>&1 | tail -15; echo rc $?; pkgin -n autoremove 2>&1 | tail; pkg_info -Fe /usr/pkg/bin/eza; ls /etc/openssl/certs | head -3; df -h
+echo "== as user"; useradd -m -G wheel tester; su -l tester -c 'echo $PATH; /usr/pkg/bin/pkgin -n upgrade 2>&1 | tail -5; echo rc; /usr/pkg/bin/pkgin search eza | head -3; ulimit -a; echo $SHELL'
+ls /usr/share/terminfo* | head; crontab -l | head -3; ps ax | head -30
