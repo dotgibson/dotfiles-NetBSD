@@ -14,3 +14,9 @@ This covers the NetBSD layer only. The version of Core it carries is in
   made, links the shared configuration and makes zsh the login shell, on NetBSD 11.1.
 - **`up` updates packages and never the base system.** It ends with which release is running;
   `base-check` shows it.
+
+### Fixed
+
+- **tmux no longer hangs now and then when a command starts it** (`bin/tmux`). A command could
+  wait for good on an answer that had already come, which stopped the daily job's plugin update
+  for ten minutes. On NetBSD tmux now runs without kqueue, as it already does on FreeBSD.
