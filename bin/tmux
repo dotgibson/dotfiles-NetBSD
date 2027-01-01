@@ -1,0 +1,8 @@
+#!/bin/sh
+# tmux, without kqueue. On NetBSD a tmux command sometimes never returned: it missed the
+# server's answer and waited for good, most often in the daily job's plugin update. tmux turns
+# kqueue off by itself on FreeBSD and macOS, not here. zsh/zshenv.zsh puts this first in PATH,
+# and the cron entry copies that PATH.
+export EVENT_NOKQUEUE=1
+[ -x /usr/pkg/bin/tmux ] && exec /usr/pkg/bin/tmux "$@"
+exec /usr/bin/tmux "$@"
