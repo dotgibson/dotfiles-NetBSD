@@ -107,20 +107,33 @@ else
 fi
 ls "$HOME/.local/share/nvim/mason/bin" 2>/dev/null
 
-# The plugin update hung once. Repeat it, and say what is still running if it does again.
-for i in {1..15}; do
-  t0=$SECONDS
-  bash "$HOME/.config/tmux/plugins/tpm/bin/update_plugins" all </dev/null >/tmp/tpm.log 2>&1 &
-  pid=$!
-  while kill -0 "$pid" 2>/dev/null && ((SECONDS - t0 < 90)); do sleep 1; done
-  if kill -0 "$pid" 2>/dev/null; then
-    bad "plugin update $i hangs"
-    cat /tmp/tpm.log
-    ps -axo pid,ppid,stat,wchan,etime,command | awk '!/\[|getty/'
-    netstat -an -f inet | head -n 30
-    break
-  fi
-  echo "plugin update $i: $((SECONDS - t0))s"
+# TEMPORARY, to find two causes. 1: tmux starts that never answer, with and without kqueue.
+tmux kill-server 2>/dev/null
+for mode in kqueue poll kqueue poll; do
+  hangs=0
+  for i in {1..60}; do
+    if [[ $mode == poll ]]; then export EVENT_NOKQUEUE=1; else unset EVENT_NOKQUEUE; fi
+    timeout -k 2 20 tmux start-server \; show-environment -g TMUX_PLUGIN_MANAGER_PATH >/dev/null 2>&1
+    (($? == 124)) && hangs=$((hangs + 1))
+    timeout -k 2 5 tmux kill-server 2>/dev/null
+    pkill -9 -u "$(id -u)" -x tmux
+    ((hangs >= 5)) && break
+  done
+  echo "tmux $mode: $hangs hangs in $i starts"
+done
+unset EVENT_NOKQUEUE
+# 2: the Neovim step, from no parsers at all.
+log=$(echo "${XDG_STATE_HOME:-$HOME/.local/state}"/*/maint.log)
+site="$HOME/.local/share/nvim/site"
+echo "== first failure"
+grep -n -A14 -E 'maint: neovim|Error|E5108|No such file|stack traceback' "$log" | grep -v '\[90m' | tail -n 60
+for i in 1 2 3; do
+  rm -rf "$site/parser" "$site/parser-info" "$site/queries"
+  timeout 120 nvim --headless +qa >/dev/null 2>&1
+  : >"$log"
+  EVENT_NOKQUEUE=1 timeout --foreground 900 bash core/maint/dotfiles-maint.sh 2>&1 | grep neovim
+  echo "== repeat $i: $(find "$site/parser" -type f | wc -l) parsers, $(find "$site/parser-info" -type f | wc -l) revisions"
+  grep -n -A14 -E 'maint: neovim|Error|E5108|No such file|stack traceback' "$log" | grep -v '\[90m' | tail -n 40
 done
 # After the job, because that is what waits for the parsers to be built.
 timeout 120 nvim --headless README.md +qa 2>&1 | tee /tmp/nvim3.log
