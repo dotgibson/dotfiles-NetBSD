@@ -116,7 +116,7 @@ for i in {1..15}; do
   if kill -0 "$pid" 2>/dev/null; then
     bad "plugin update $i hangs"
     cat /tmp/tpm.log
-    ps -axo pid,ppid,stat,wchan,etime,command | grep -vE '\[|getty'
+    ps -axo pid,ppid,stat,wchan,etime,command | awk '!/\[|getty/'
     netstat -an -f inet | head -n 30
     break
   fi
