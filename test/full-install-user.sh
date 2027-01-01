@@ -99,13 +99,29 @@ tail -n 80 /tmp/maint.log
 if grep '✗' /tmp/maint.log; then
   bad "the daily job reported a failure"
   # Each step's own output goes to the log file, not to the screen.
-  tail -n 200 "${XDG_STATE_HOME:-$HOME/.local/state}"/*/maint.log
+  grep -vE '^\S*\[|nvim-treesitter/' "${XDG_STATE_HOME:-$HOME/.local/state}"/*/maint.log | tail -n 200
 elif grep -q 'dotfiles-maint done' /tmp/maint.log; then
   ok "daily job"
 else
   bad "the daily job did nothing"
 fi
 ls "$HOME/.local/share/nvim/mason/bin" 2>/dev/null
+
+# The plugin update hung once. Repeat it, and say what is still running if it does again.
+for i in {1..15}; do
+  t0=$SECONDS
+  bash "$HOME/.config/tmux/plugins/tpm/bin/update_plugins" all </dev/null >/tmp/tpm.log 2>&1 &
+  pid=$!
+  while kill -0 "$pid" 2>/dev/null && ((SECONDS - t0 < 90)); do sleep 1; done
+  if kill -0 "$pid" 2>/dev/null; then
+    bad "plugin update $i hangs"
+    cat /tmp/tpm.log
+    ps -axo pid,ppid,stat,wchan,etime,command | grep -vE '\[|getty'
+    netstat -an -f inet | head -n 30
+    break
+  fi
+  echo "plugin update $i: $((SECONDS - t0))s"
+done
 # After the job, because that is what waits for the parsers to be built.
 timeout 120 nvim --headless README.md +qa 2>&1 | tee /tmp/nvim3.log
 code=$?
